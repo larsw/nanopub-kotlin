@@ -1,0 +1,21 @@
+nanopub-kotlin
+Copyright (c) 2025 Lars Wilhelmsen <lars@sral.org>
+
+This project is a Kotlin reimplementation of the nanopub-java library,
+originally created and maintained by:
+
+  * Tobias Kuhn (2013-2022)
+  * Knowledge Pixels (2023-2025)
+  * acatech - Deutsche Akademie der Technikwissenschaften e.V. (2025)
+
+Original repository: https://github.com/Nanopublication/nanopub-java
+
+This reimplementation maintains the same MIT license as the original work,
+but migrates from RDF4J to Apache Jena, from Java to Kotlin, and introduces
+idiomatic Kotlin patterns including value classes, data classes, suspend
+functions, and Ktor for HTTP operations.
+
+The core concepts, algorithms, and protocols for nanopublications remain
+faithful to the original implementation while embracing Kotlin and its
+ecosystem.
+

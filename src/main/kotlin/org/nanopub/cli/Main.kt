@@ -1,6 +1,8 @@
 package org.nanopub.cli
 
+import arrow.core.raise.fold
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
@@ -11,15 +13,12 @@ import kotlinx.coroutines.runBlocking
 import org.apache.jena.riot.Lang
 import org.nanopub.NanopubImpl
 import org.nanopub.NanopubPublisher
+import java.net.URI
 
 /**
  * Main CLI application for nanopub-kotlin.
  */
 class NanopubCli : CliktCommand() {
-    init {
-        help("Nanopub command-line tool")
-    }
-
     override fun run() = Unit
 }
 
@@ -27,26 +26,24 @@ class NanopubCli : CliktCommand() {
  * Command to check/validate a nanopub file.
  */
 class CheckCommand : CliktCommand() {
-    init {
-        help("Check if a file contains a valid nanopublication")
-    }
-
     private val file by argument(help = "The nanopub file to check").file(mustExist = true, canBeDir = false)
 
     override fun run() {
         val result = NanopubImpl.fromFile(file)
-        result
-            .onLeft { error ->
+        result.fold(
+            { error ->
                 echo("✗ Invalid nanopublication: ${error.message}", err = true)
                 throw error
-            }.onRight { nanopub ->
+            },
+            { nanopub ->
                 echo("✓ Valid nanopublication")
                 echo("  URI: ${nanopub.uri}")
                 echo("  Triples: ${nanopub.tripleCount}")
                 echo("  Assertion: ${nanopub.assertion.size} triples")
                 echo("  Provenance: ${nanopub.provenance.size} triples")
                 echo("  Pubinfo: ${nanopub.pubinfo.size} triples")
-            }
+            },
+        )
     }
 }
 
@@ -54,23 +51,19 @@ class CheckCommand : CliktCommand() {
  * Command to sign a nanopub.
  */
 class SignCommand : CliktCommand() {
-    init {
-        help("Sign a nanopublication")
-    }
-
     private val input by argument(help = "Input nanopub file").file(mustExist = true)
     private val output by option("-o", "--output", help = "Output file (defaults to stdout)")
         .file(canBeDir = false)
 
     override fun run() {
         val result = NanopubImpl.fromFile(input)
-        result
-            .onLeft { error ->
-                echo("✗ Invalid nanopublication: ${error.message}", err = true)
-            }.onRight { _ ->
+        result.fold(
+            { error -> echo("✗ Invalid nanopublication: ${error.message}", err = true) },
+            {
                 // TODO: Implement signing when we add the security module
                 echo("Signing not yet implemented", err = true)
-            }
+            },
+        )
     }
 }
 
@@ -78,47 +71,40 @@ class SignCommand : CliktCommand() {
  * Command to publish a nanopub.
  */
 class PublishCommand : CliktCommand() {
-    init {
-        help("Publish a nanopublication to a server")
-    }
-
     private val input by argument(help = "Input nanopub file").file(mustExist = true)
     private val serverUrl by option("-s", "--server", help = "Server URL")
     private val test by option("--test", help = "Publish to test server").flag(default = false)
 
-    override fun run() =
+    override fun run() {
         runBlocking {
             val nanopubResult = NanopubImpl.fromFile(input)
-            nanopubResult
-                .onLeft { error ->
-                    echo("✗ Invalid nanopublication: ${error.message}", err = true)
-                }.onRight { nanopub ->
+            nanopubResult.fold(
+                { error -> echo("✗ Invalid nanopublication: ${error.message}", err = true) },
+                { nanopub ->
                     val publishResult =
                         when {
                             test -> NanopubPublisher.publishToTestServer(nanopub)
-                            serverUrl != null -> NanopubPublisher.publish(nanopub, serverUrl!!)
+                            serverUrl != null -> NanopubPublisher.publish(nanopub, URI.create(serverUrl!!))
                             else -> NanopubPublisher.publish(nanopub)
                         }
 
-                    publishResult
-                        .onLeft { error ->
-                            echo("✗ Failed to publish: ${error.message}", err = true)
-                        }.onRight { response ->
+                    publishResult.fold(
+                        { perr -> echo("✗ Failed to publish: ${perr.message}", err = true) },
+                        { response ->
                             echo("Published successfully!")
                             echo(response)
-                        }
-                }
+                        },
+                    )
+                },
+            )
         }
+    }
 }
 
 /**
  * Command to convert nanopub format.
  */
 class ConvertCommand : CliktCommand() {
-    init {
-        help("Convert nanopublication between formats")
-    }
-
     private val input by argument(help = "Input file").file(mustExist = true)
     private val output by option("-o", "--output", help = "Output file").file()
     private val format by option("-f", "--format", help = "Output format (trig, nquads, jsonld)")
@@ -126,10 +112,9 @@ class ConvertCommand : CliktCommand() {
 
     override fun run() {
         val result = NanopubImpl.fromFile(input)
-        result
-            .onLeft { error ->
-                echo("✗ Invalid nanopublication: ${error.message}", err = true)
-            }.onRight { nanopub ->
+        result.fold(
+            { error -> echo("✗ Invalid nanopublication: ${error.message}", err = true) },
+            { nanopub ->
                 val lang =
                     when (format.lowercase()) {
                         "trig" -> Lang.TRIG
@@ -147,7 +132,8 @@ class ConvertCommand : CliktCommand() {
                 } else {
                     echo(content)
                 }
-            }
+            },
+        )
     }
 }
 
@@ -161,5 +147,5 @@ fun main(args: Array<String>) {
             SignCommand(),
             PublishCommand(),
             ConvertCommand(),
-        ).main(args)
+        ).parse(args)
 }

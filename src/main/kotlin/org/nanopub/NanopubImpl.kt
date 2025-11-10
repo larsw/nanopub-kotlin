@@ -86,7 +86,7 @@ data class NanopubImpl(
 
     override fun publish(): Effect<NanopubPublisher.PublishError, String> = NanopubPublisher.publish(this)
 
-    override fun publish(serverUrl: URI) = NanopubPublisher.publish(this, serverUrl)
+    override fun publish(serverUrl: URI): Effect<NanopubPublisher.PublishError, String> = NanopubPublisher.publish(this, serverUrl)
 
     /**
      * Converts this nanopub to a Jena Model with named graphs.
@@ -111,13 +111,13 @@ data class NanopubImpl(
     companion object {
         /**
          * Loads a nanopub from an input stream.
-         * Returns Either<MalformedNanopubException, NanopubImpl>
+         * Returns Either<MalformedNanopubException, NanopubWithNs>
          */
         fun fromInputStream(
             input: InputStream,
             lang: Lang = Lang.TRIG,
             baseUri: String? = null,
-        ): Either<MalformedNanopubError, NanopubImpl> =
+        ): Either<MalformedNanopubError, NanopubWithNs> =
             either {
                 val dataset =
                     org.apache.jena.query.DatasetFactory
@@ -128,9 +128,9 @@ data class NanopubImpl(
 
         /**
          * Loads a nanopub from a file.
-         * Returns Either<MalformedNanopubException, NanopubImpl>
+         * Returns Either<MalformedNanopubError, NanopubWithNs>
          */
-        fun fromFile(file: File): Either<MalformedNanopubError, NanopubImpl> =
+        fun fromFile(file: File): Either<MalformedNanopubError, NanopubWithNs> =
             either {
                 val lang =
                     org.apache.jena.riot.RDFLanguages
@@ -148,13 +148,13 @@ data class NanopubImpl(
             content: String,
             lang: Lang = Lang.TRIG,
             baseUri: String? = null,
-        ): Either<MalformedNanopubError, NanopubImpl> = fromInputStream(content.byteInputStream(), lang, baseUri)
+        ): Either<MalformedNanopubError, NanopubWithNs> = fromInputStream(content.byteInputStream(), lang, baseUri)
 
         /**
          * Creates a NanopubImpl from a Jena Dataset using Arrow's Raise DSL.
-         * Returns Either<MalformedNanopubException, NanopubImpl>
+         * Returns Either<MalformedNanopubException, NanopubWithNs>
          */
-        fun fromDataset(dataset: org.apache.jena.query.Dataset): Either<MalformedNanopubError, NanopubImpl> =
+        fun fromDataset(dataset: org.apache.jena.query.Dataset): Either<MalformedNanopubError, NanopubWithNs> =
             either {
                 val defaultModel = dataset.defaultModel
 

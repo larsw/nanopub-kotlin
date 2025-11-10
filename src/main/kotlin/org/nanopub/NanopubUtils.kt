@@ -42,9 +42,10 @@ object NanopubUtils {
 
     /**
      * Default namespace prefixes commonly used in nanopublications.
+     * Converted to NsPrefix instances; invalid prefixes are skipped.
      */
-    val defaultNamespaces: Map<NsPrefix, String> =
-        mapOf(
+    val defaultNamespaces: Map<NsPrefix, String> by lazy {
+        listOf(
             "rdf" to RDF.uri,
             "rdfs" to RDFS.uri,
             "xsd" to XSD.NS,
@@ -55,7 +56,10 @@ object NanopubUtils {
             org.nanopub.vocabulary.NPX.PREFIX to org.nanopub.vocabulary.NPX.NAMESPACE,
             org.nanopub.vocabulary.PAV.PREFIX to org.nanopub.vocabulary.PAV.NAMESPACE,
             org.nanopub.vocabulary.RDFG.PREFIX to org.nanopub.vocabulary.RDFG.NAMESPACE,
-        )
+        ).mapNotNull { (p, u) ->
+            NsPrefix.fromString(p).getOrNull()?.let { it to u }
+        }.toMap()
+    }
 
     /**
      * Creates a temporary nanopub URI for use during creation.

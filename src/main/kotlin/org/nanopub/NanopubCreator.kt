@@ -26,8 +26,7 @@ class NanopubCreator(
 ) {
     private var finalized = false
 
-//    private var nanopubUri: NanopubUri = nanopubUri ?: NanopubUtils.createTempNanopubUri(model)
-    private var nanopubUriFixed = nanopubUri != null
+    private var nanopubUriFixed = false
 
     private var headUri: HeadUri
     private var assertionUri: AssertionUri
@@ -72,8 +71,8 @@ class NanopubCreator(
     }
 
     private fun setupDefaultNamespaces() {
-        NanopubUtils.defaultNamespaces.forEach { (prefix, uri) ->
-            addNamespace(NsPrefix.fromString(prefix), uri)
+        NanopubUtils.defaultNamespaces.forEach { (nsPrefix, uriString) ->
+            addNamespace(nsPrefix, URI(uriString))
         }
     }
 
@@ -295,7 +294,7 @@ class NanopubCreator(
                 provenance = ProvenanceStatements(provenanceStatements.toSet()),
                 pubinfoUri = pubinfoUri,
                 pubinfo = PubinfoStatements(pubinfoStatements.toSet()),
-                nsPrefixes = nsPrefixes,
+                nsPrefixes = NsPrefixes(nsPrefixes.toList()),
                 namespaces = namespaces.toMap(),
             )
         }

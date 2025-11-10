@@ -1,7 +1,9 @@
 package org.nanopub
 
+import arrow.core.Either
 import arrow.core.raise.Effect
 import arrow.core.raise.effect
+import arrow.core.raise.either
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -48,20 +50,20 @@ object NanopubPublisher {
             val trigContent = nanopub.writeToString(Lang.TRIG)
 
             val response: HttpResponse =
-                NanopubUtils.httpClient.post(serverUrl.toURL()) {
+                NanopubUtils.httpClient.post(serverUrl.toString()) {
                     contentType(ContentType.parse("application/trig"))
                     setBody(trigContent)
                 }
 
-            when {
-                response.status.isSuccess() -> response.bodyAsText()
-                else ->
-                    raise(
-                        PublishError(
-                            "Failed to publish nanopub: ${response.status}",
-                            response.status.value,
-                        ),
-                    )
+            if (response.status.isSuccess()) {
+                response.bodyAsText()
+            } else {
+                raise(
+                    PublishError(
+                        "Failed to publish nanopub: ${response.status}",
+                        response.status.value,
+                    ),
+                )
             }
         }
 }
